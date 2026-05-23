@@ -3,7 +3,15 @@
 // 3) if exsists return error
 // 4) if email is new, then succes register
 
+const CORS_HEADERS = {
+    'Access-Control-Allow-Origin': 'http://localhost:5173',                 
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
+    'Access-Control-Allow-Headers': 'Content-Type',   
+    'Access-Control-Max-Age': '2592000' 
+}
+
 const { readFile, writeFile } = require("../utils/fs.util");
+
 
 const FILE_URL = 'database/users.json';
 
@@ -16,7 +24,8 @@ const register = (req, res) => {
 
     if(isExsist) {
         res.writeHead(400, {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...CORS_HEADERS
         });
         return res.end(JSON.stringify({
             status: "failed",
@@ -36,7 +45,8 @@ const register = (req, res) => {
     writeFile(FILE_URL, users);
 
     res.writeHead(201, {
-        'Content-Type': 'application/json'
+        'Content-Type': 'application/json',
+        ...CORS_HEADERS
     });
     res.end(JSON.stringify({
         status: "success",
@@ -52,7 +62,8 @@ const login = (req, res) => {
 
     if(!user) {
         res.writeHead(400, {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...CORS_HEADERS
         });
         return res.end(JSON.stringify({
             status: "failed",
@@ -62,7 +73,8 @@ const login = (req, res) => {
 
     if(user.password != password) {
         res.writeHead(400, {
-            'Content-Type': 'application/json'
+            'Content-Type': 'application/json',
+            ...CORS_HEADERS
         });
         return res.end(JSON.stringify({
             status: "failed",
@@ -70,8 +82,9 @@ const login = (req, res) => {
         }));
     }
 
-    res.writeHead(400, {
-        'Content-Type': 'application/json'
+    res.writeHead(200, {
+        'Content-Type': 'application/json',
+        ...CORS_HEADERS
     });
     return res.end(JSON.stringify({...user, password: undefined}));
 };
