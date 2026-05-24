@@ -1,34 +1,71 @@
-const http = require('http');
-const usersRouter = require('./routers/users.router');
+const express = require('express');
 
-const CORS_HEADERS = {
-    'Access-Control-Allow-Origin': 'http://localhost:5173',                 
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS, DELETE',
-    'Access-Control-Allow-Headers': 'Content-Type',   
-    'Access-Control-Max-Age': '2592000' 
-}
+// Utils
+const { getData, storeData } = require('./utils/file.util');
 
-const server = http.createServer((req, res) => {
-    let body = '';
+const app = express();
 
-    if (req.method === 'OPTIONS') {
-        res.writeHead(204, CORS_HEADERS);
-        res.end();
-        return;
-    }
+const FILE_URL = './database/products.json';
 
-    if (req.method === 'POST' || req.method === 'PUT') {
-        req.on('data', (chunk) => {
-            body += chunk.toString();
-        });
-
-        req.on('end', () => {
-            req.body = JSON.parse(body);
-            usersRouter(req, res);
-        });
-    } else {
-        usersRouter(req, res);
-    }
+// GET /products will return all products in json format
+app.get('/products', (req, res) => {
+    const products = getData(FILE_URL);
+    res.json(products);
 });
 
-server.listen(3000);
+// GET /products/1 will return product with specific ID
+app.get('/products/:id', (req, res) => {
+    const { id } = req.params;
+    const products = getData(FILE_URL);
+
+    const product = products.find(p => p.id == id);
+
+    if(!product) {
+        return res.status(404).json({
+            status: "fail",
+            message: "Product not found!"
+        });
+    };
+
+    res.json(product);
+});
+
+// DELETE /products/2 will delete product with id in DB
+app.delete('/products/:id', (req, res) => {
+    const { id } = req.params;
+    const products = getData(FILE_URL);
+    const index = products.findIndex(p => p.id == id);
+
+    if(index == -1) {
+        return res.status(404).json({
+            status: "fail",
+            message: "Product not found!"
+        });
+    };
+
+    const result = products.filter(p => p.id != id);
+    storeData(FILE_URL, result);
+    res.json({
+        status: "success",
+        message: "Product succesfully deleted!"
+    });
+});
+
+// POST /products will create new product in DB
+app.post('/products', express.json(), (req, res) => {
+    const { name, price } = req.body;
+    const products = getData(FILE_URL);
+    const product = {
+        name, 
+        price,
+        id: Date.now()
+    };
+
+    products.push(product);
+    storeData(FILE_URL, products);
+    res.status(201).json(product);
+});
+
+app.listen(3000, () => {
+    console.log("Server is running!");
+});
