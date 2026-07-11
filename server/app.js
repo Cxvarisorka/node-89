@@ -1,71 +1,66 @@
+// Modules
+
+// Senrty int file import
+require('./config/sentry.config.js');
+
+// Third party modules
 const express = require('express');
+const cors = require('cors');
+const morgan = require('morgan');
+const mongoose = require('mongoose');
+const dotenv = require('dotenv');
+const authRouter = require('./routers/auth.router');
+const Sentry = require("@sentry/node");
 
-// Utils
-const { getData, storeData } = require('./utils/file.util');
+// Internal modules
+const globalErrorHandler = require('./controllers/error.controller');
 
+// Load sensitive variables from .env file to process.env
+dotenv.config();
+
+// Server init
 const app = express();
 
-const FILE_URL = './database/products.json';
+// Middlewares
 
-// GET /products will return all products in json format
-app.get('/products', (req, res) => {
-    const products = getData(FILE_URL);
-    res.json(products);
-});
+// ------------ Security middlewares ------------
+app.use(cors());
 
-// GET /products/1 will return product with specific ID
-app.get('/products/:id', (req, res) => {
-    const { id } = req.params;
-    const products = getData(FILE_URL);
+// ------------ Helper middlewares ---------------
+app.use(express.json());
 
-    const product = products.find(p => p.id == id);
+// ------------ Monitoring middlewares -------------
+app.use(morgan('dev'));
 
-    if(!product) {
-        return res.status(404).json({
-            status: "fail",
-            message: "Product not found!"
-        });
-    };
-
-    res.json(product);
-});
-
-// DELETE /products/2 will delete product with id in DB
-app.delete('/products/:id', (req, res) => {
-    const { id } = req.params;
-    const products = getData(FILE_URL);
-    const index = products.findIndex(p => p.id == id);
-
-    if(index == -1) {
-        return res.status(404).json({
-            status: "fail",
-            message: "Product not found!"
-        });
-    };
-
-    const result = products.filter(p => p.id != id);
-    storeData(FILE_URL, result);
+// Check server health
+app.get('/health', (req, res) => {
     res.json({
         status: "success",
-        message: "Product succesfully deleted!"
+        message: "Server is running!"
     });
 });
 
-// POST /products will create new product in DB
-app.post('/products', express.json(), (req, res) => {
-    const { name, price } = req.body;
-    const products = getData(FILE_URL);
-    const product = {
-        name, 
-        price,
-        id: Date.now()
-    };
+// Routers
+app.use('/api/auth', authRouter);
 
-    products.push(product);
-    storeData(FILE_URL, products);
-    res.status(201).json(product);
+// Test sentry
+app.get("/debug-sentry", function mainHandler(req, res) {
+    throw new Error("My first Sentry error!");
 });
 
-app.listen(3000, () => {
-    console.log("Server is running!");
-});
+// Sentry error controller
+Sentry.setupExpressErrorHandler(app);
+
+// Global error handler
+app.use(globalErrorHandler)
+
+// Connect DB and then server
+mongoose.connect(process.env.MONGO_URI)
+    .then(() => {
+        console.log("DB connected!");
+
+        app.listen(process.env.PORT, () => {
+            console.log("Server is running!");
+        });
+    })
+    .catch(err => console.log(err));
