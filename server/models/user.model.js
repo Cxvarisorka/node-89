@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 
+
 // With Schema we are defining object structure (what fields and types should object conatin)
 const userSchema = new mongoose.Schema({
     fullname: {
@@ -23,6 +24,9 @@ const userSchema = new mongoose.Schema({
     },
     verificationToken: {
         type: String
+    },
+    verificationTokenExpires: {
+        type: Date
     }
 }, {
     timestamps: true
@@ -43,7 +47,7 @@ userSchema.methods.comparePasswords = async function(candidate) {
     return await bcrypt.compare(candidate, this.password);
 };
 
-userSchema.methods.createVerificationToken = function () {
+userSchema.methods.createVerificationToken = async function () {
     const rawToken = crypto.randomBytes(32).toString("hex");
 
     this.verificationToken = crypto
@@ -51,7 +55,9 @@ userSchema.methods.createVerificationToken = function () {
         .update(rawToken)
         .digest("hex");
 
-    // this.verificationTokenExpires = Date.now() + VERIFICATION_TOKEN_TTL_HOURS * 60 * 60 * 1000;
+    await this.save();
+
+    this.verificationTokenExpires = Date.now() + process.env.VERIFICATION_TOKEN_TTL_HOURS * 60 * 60 * 1000;
 
     return rawToken;
 };
