@@ -3,6 +3,36 @@ const User = require("../models/user.model");
 const AppError = require("../utils/appError.util");
 const catchAsync = require("../utils/catchAsync.util");
 const crypto = require('crypto');
+const jwt = require('jsonwebtoken');
+
+// Sign token
+const signToken = (user) => {
+    return jwt.sign({id: user._id}, process.env.JWT_SECRET, {
+        expiresIn: process.env.JWT_EXPIRES_IN
+    });
+};
+
+// Calls signToken and returns token in cookie section with json user object
+const createSendToken = (user, res, statusCode) => {
+    const token = signToken(user);
+
+    const isProd = process.env.NODE_ENV !== 'dev';
+
+    res.cookie('jwt', token, {
+        maxAge: process.env.COOKIE_EXPIRES_IN * 24 * 60 * 60 * 1000,
+        secure: isProd,
+        sameSite: isProd ? 'Strict' : 'None',
+        httpOnly: true
+    });
+
+    res.status(statusCode).json({
+        status: "success",
+        message: "Succesfully logged in!",
+        data: {
+            user
+        }
+    });
+};
 
 // POST /register (Creates new account)
 const register = catchAsync(async (req, res, next) => {
@@ -55,13 +85,7 @@ const login = catchAsync(async (req, res, next) => {
 
     user.password = undefined;
 
-    res.status(200).json({
-        status: "success",
-        message: "Succesfully logged in!",
-        data: {
-            user
-        }
-    });
+    createSendToken(user, res, 200);
 });
 
 // GET /verify-email
