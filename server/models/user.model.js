@@ -16,7 +16,8 @@ const userSchema = new mongoose.Schema({
     },
     password: {
         type: String,
-        required: true
+        required: true,
+        select: false
     },
     isVerified: {
         type: Boolean,
@@ -27,6 +28,11 @@ const userSchema = new mongoose.Schema({
     },
     verificationTokenExpires: {
         type: Date
+    },
+    role: {
+        type: String,
+        enum: ['user', 'admin'],
+        default: 'user'
     }
 }, {
     timestamps: true
@@ -55,9 +61,9 @@ userSchema.methods.createVerificationToken = async function () {
         .update(rawToken)
         .digest("hex");
 
-    await this.save();
-
     this.verificationTokenExpires = Date.now() + process.env.VERIFICATION_TOKEN_TTL_HOURS * 60 * 60 * 1000;
+
+    await this.save();
 
     return rawToken;
 };

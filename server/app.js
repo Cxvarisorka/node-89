@@ -9,11 +9,15 @@ const cors = require('cors');
 const morgan = require('morgan');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
-const authRouter = require('./routers/auth.router');
 const Sentry = require("@sentry/node");
+const cookieParser = require('cookie-parser');
 
 // Internal modules
 const globalErrorHandler = require('./controllers/error.controller');
+
+// Routers
+const authRouter = require('./routers/auth.router');
+const toursRouter = require('./routers/tour.router.js');
 
 // Load sensitive variables from .env file to process.env
 dotenv.config();
@@ -27,6 +31,7 @@ const app = express();
 app.use(cors());
 
 // ------------ Helper middlewares ---------------
+app.use(cookieParser());
 app.use(express.json());
 
 // ------------ Monitoring middlewares -------------
@@ -42,6 +47,7 @@ app.get('/health', (req, res) => {
 
 // Routers
 app.use('/api/auth', authRouter);
+app.use('/api/tours', toursRouter)
 
 // Test sentry
 app.get("/debug-sentry", function mainHandler(req, res) {

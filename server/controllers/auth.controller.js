@@ -69,7 +69,7 @@ const register = catchAsync(async (req, res, next) => {
 const login = catchAsync(async (req, res, next) => {
     const { email, password } = req.body;
 
-    const user = await User.findOne({email});
+    const user = await User.findOne({email}).select("+password");
 
     if(!user) {
         return next(new AppError("Credentials is incorrect!", 400));
