@@ -122,4 +122,4 @@ const verifyEmail = catchAsync(async (req, res, next) => {
     });
 });
 
-module.exports = { register, login, verifyEmail };
+module.exports = { register, login, verifyEmail, createSendToken };

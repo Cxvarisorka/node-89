@@ -18,6 +18,7 @@ const globalErrorHandler = require('./controllers/error.controller');
 // Routers
 const authRouter = require('./routers/auth.router');
 const toursRouter = require('./routers/tour.router.js');
+const oauthRouter = require('./routers/oauth.router.js');
 
 // Load sensitive variables from .env file to process.env
 dotenv.config();
@@ -47,6 +48,7 @@ app.get('/health', (req, res) => {
 
 // Routers
 app.use('/api/auth', authRouter);
+app.use('/api/oauth', oauthRouter)
 app.use('/api/tours', toursRouter)
 
 // Test sentry
