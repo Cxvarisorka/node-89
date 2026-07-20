@@ -122,4 +122,19 @@ const verifyEmail = catchAsync(async (req, res, next) => {
     });
 });
 
-module.exports = { register, login, verifyEmail };
+const googleCallback = catchAsync(async (req, res, next) => {
+    const token = signToken(req.user);
+
+    const isProd = process.env.NODE_ENV !== 'dev';
+
+    res.cookie('jwt', token, {
+        maxAge: process.env.COOKIE_EXPIRES_IN * 24 * 60 * 60 * 1000,
+        secure: isProd,
+        sameSite: isProd ? 'Strict' : 'None',
+        httpOnly: true
+    });
+
+    res.redirect(process.env.CLIENT_URL);
+})
+
+module.exports = { register, login, verifyEmail, googleCallback };
