@@ -43,6 +43,20 @@ const userSchema = new mongoose.Schema({
         type: String,
         unique: true,
         sparse: true
+    },
+    isPhoneVerified: {
+        type: Boolean,
+        default: false
+    },
+    phoneVerificationCode: {
+        type: String
+    },
+    phone: {
+        type: String,
+        unique: true,
+        required: true,
+        trim: true,
+        match: [/^\+[1-9]\d{7,14}$/, "Invalid phone number"]
     }
 }, {
     timestamps: true
@@ -77,6 +91,16 @@ userSchema.methods.createVerificationToken = async function () {
 
     return rawToken;
 };
+
+userSchema.methods.createPhoneVerificationCode = async function() {
+    const code = crypto.randomInt(0, 10000).toString();
+
+    this.phoneVerificationCode = code;
+
+    await this.save();
+
+    return code;
+}
 
 // Model is object which can be used to manipulate collection
 const User = mongoose.model('User', userSchema);

@@ -4,6 +4,7 @@ const AppError = require("../utils/appError.util");
 const catchAsync = require("../utils/catchAsync.util");
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
+const sendSMS = require("../utils/sendSMS.util");
 
 // Sign token
 const signToken = (user) => {
@@ -36,13 +37,13 @@ const createSendToken = (user, res, statusCode) => {
 
 // POST /register (Creates new account)
 const register = catchAsync(async (req, res, next) => {
-    const { fullname, email, password } = req.body;
+    const { fullname, email, password, phone } = req.body;
 
-    if(!fullname || !email || !password) {
-        return next(new AppError("Fullname, email and password all required!", 400));
+    if(!fullname || !email || !password || !phone) {
+        return next(new AppError("Fullname, email, phone and password all required!", 400));
     }
 
-    const user = await User.create({fullname, email, password});
+    const user = await User.create({fullname, email, password, phone});
 
     // 1) first we create unique token for verification which will be assigned to user model during creation of token
     const token = await user.createVerificationToken();
@@ -58,11 +59,19 @@ const register = catchAsync(async (req, res, next) => {
         <a href=${verificationUrl}>Click this to verify email</a>
     `
     await sendMail(email, "Verification", html);
+
+    // Send sms code to phone number
+
+    // 1) Generate code which is 4 digit
+    const code = await user.createPhoneVerificationCode();
+
+    // 2) Send code to phone number
+    await sendSMS(phone, `Your verification code ${code}`);
         
     res.status(201).json({
         status: "success",
         message: "Account succesfully created!"
-    })
+    });
 });
 
 // POST /login (Logins account)
@@ -135,6 +144,8 @@ const googleCallback = catchAsync(async (req, res, next) => {
     });
 
     res.redirect(process.env.CLIENT_URL);
-})
+});
+
+// verifyCode
 
 module.exports = { register, login, verifyEmail, googleCallback };

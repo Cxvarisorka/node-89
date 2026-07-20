@@ -1,9 +1,12 @@
 const nodemailer = require('nodemailer');
+const dotenv = require('dotenv');
+
+dotenv.config();
 
 const transporter = nodemailer.createTransport({
     host: "sandbox.smtp.mailtrap.io",
     port: 2525,
-    secure: process.env.NODE_ENV !== 'dev', // use STARTTLS (upgrade connection to TLS after connecting)
+    secure: false, // port 2525 uses STARTTLS: connect in plaintext, then upgrade to TLS
     auth: {
         user: process.env.SMTP_USER,
         pass: process.env.SMTP_PASS,
