@@ -12,7 +12,7 @@ const tourSchema = new mongoose.Schema({
     coverImage: {
         type: String,
     },
-    images: [String],
+    gallery: [String],
     destination: {
       type: String,
       required: [true, "Destination is required"],
