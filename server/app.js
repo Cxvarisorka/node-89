@@ -1,7 +1,7 @@
 // Modules
 
 // Senrty int file import
-// require('./config/sentry.config.js');
+require('./config/sentry.config.js');
 
 // Third party modules
 const express = require('express');
@@ -9,9 +9,10 @@ const cors = require('cors');
 const morgan = require('morgan');
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
-// const Sentry = require("@sentry/node");
+const Sentry = require("@sentry/node");
 const cookieParser = require('cookie-parser');
 const passport = require("passport");
+const path = require('path');
 
 // Internal modules
 const globalErrorHandler = require('./controllers/error.controller');
@@ -29,6 +30,9 @@ require("./config/passport.config.js");
 const app = express();
 
 // Middlewares
+
+// Static public images
+app.use(express.static(path.join(__dirname, '/uploads')));
 
 // ------------ Security middlewares ------------
 app.use(cors());
@@ -60,10 +64,10 @@ app.get("/debug-sentry", function mainHandler(req, res) {
 });
 
 // Sentry error controller
-// Sentry.setupExpressErrorHandler(app);
+Sentry.setupExpressErrorHandler(app);
 
 // Global error handler
-app.use(globalErrorHandler)
+app.use(globalErrorHandler);
 
 // Connect DB and then server
 mongoose.connect(process.env.MONGO_URI)

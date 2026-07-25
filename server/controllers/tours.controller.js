@@ -39,7 +39,10 @@ const getTour = catchAsync(async (req, res, next) => {
 
 // POST /tours - create a new tour from the request body
 const createTour = catchAsync(async (req, res) => {
-    const tour = await Tour.create(req.body);
+    const coverImage = process.env.SERVER_URL + "/" + req.files.coverImage[0].filename;
+    const gallery = req.files.gallery.map(image => process.env.SERVER_URL + "/" + image.filename);
+    
+    const tour = await Tour.create({ ...req.body, coverImage, gallery });
 
     res.status(201).json({
         status: "success",
