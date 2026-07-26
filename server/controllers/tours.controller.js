@@ -1,6 +1,7 @@
 const Tour = require("../models/tour.model");
 const catchAsync = require("../utils/catchAsync.util");
 const AppError = require("../utils/appError.util");
+const uploadToCloudinary = require("../utils/uploadToCloudinary.util");
 
 // GET /tours - return every tour in the collection
 const getAllTours = catchAsync(async (req, res) => {
@@ -39,8 +40,11 @@ const getTour = catchAsync(async (req, res, next) => {
 
 // POST /tours - create a new tour from the request body
 const createTour = catchAsync(async (req, res) => {
-    const coverImage = process.env.SERVER_URL + "/" + req.files.coverImage[0].filename;
-    const gallery = req.files.gallery.map(image => process.env.SERVER_URL + "/" + image.filename);
+    const coverImage = await uploadToCloudinary(req.files.coverImage[0].buffer, "coverImages");
+
+    const gallery = await Promise.all(
+        req.files.gallery.map(image => uploadToCloudinary(image.buffer, "gallery"))
+    );
     
     const tour = await Tour.create({ ...req.body, coverImage, gallery });
 
