@@ -10,12 +10,24 @@ const tourSchema = new mongoose.Schema({
         required: [true, "Description is required"]
     },
     coverImage: {
-        secureUrl: String,
-        publicId: String
+        secureUrl: {
+            type: String,
+            required: true
+        },
+        publicId: {
+            type: String,
+            required: true
+        },
     },
     gallery: [{
-        secureUrl: String,
-        publicId: String
+        secureUrl: {
+            type: String,
+            required: true
+        },
+        publicId: {
+            type: String,
+            required: true
+        },
     }],
     destination: {
       type: String,

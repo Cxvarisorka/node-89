@@ -135,6 +135,6 @@ const googleCallback = catchAsync(async (req, res, next) => {
     });
 
     res.redirect(process.env.CLIENT_URL);
-})
+});
 
 module.exports = { register, login, verifyEmail, googleCallback };

@@ -2,6 +2,7 @@ const Tour = require("../models/tour.model");
 const catchAsync = require("../utils/catchAsync.util");
 const AppError = require("../utils/appError.util");
 const uploadToCloudinary = require("../utils/uploadToCloudinary.util");
+const cloudinary = require("cloudinary").v2;
 
 // GET /tours - return every tour in the collection
 const getAllTours = catchAsync(async (req, res) => {
@@ -39,14 +40,20 @@ const getTour = catchAsync(async (req, res, next) => {
 });
 
 // POST /tours - create a new tour from the request body
-const createTour = catchAsync(async (req, res) => {
-    const coverImage = await uploadToCloudinary(req.files.coverImage[0].buffer, "coverImages");
+const createTour = catchAsync(async (req, res, next) => {
+    if(Object.values(req.files).length == 0) {
+        return next(new AppError("Images are required", 400));
+    }
+    
+    const upload = await uploadToCloudinary(req.files.coverImage[0].buffer, "coverImages");
 
-    const gallery = await Promise.all(
+    const uploads = await Promise.all(
         req.files.gallery.map(image => uploadToCloudinary(image.buffer, "gallery"))
     );
+
+    const gallery = uploads.map(img => ({ publicId: img.public_id, secureUrl: img.secure_url }))
     
-    const tour = await Tour.create({ ...req.body, coverImage, gallery });
+    const tour = await Tour.create({ ...req.body, coverImage: { publicId: upload.public_id, secureUrl: upload.secure_url }, gallery });
 
     res.status(201).json({
         status: "success",
@@ -88,6 +95,8 @@ const deleteTour = catchAsync(async (req, res, next) => {
     if (!tour) {
         return next(new AppError("No tour found with that id", 404));
     }
+
+    const result = await cloudinary.api.delete_resources([...tour.gallery.map(img => img.publicId), tour.coverImage.publicId]);
 
     res.status(200).json({
         status: "success",
